@@ -1,6 +1,6 @@
 {
   "name": "whale-translator",
-  "version": "1.6.10",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "description": "鲸译 Chrome 扩展（package.json 只给本地测试用，扩展加载不需要它）",

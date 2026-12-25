@@ -22,7 +22,9 @@ const PAGE = `<!doctype html>
     <li>First item about krill and feeding.</li>
     <li>Second item about seasonal migration routes.</li>
   </ul>
-  <p id="p3">Press <a href="#" id="link">this link</a> to learn more about <b>blue whales</b>.</p>
+  <p id="p3">Press <a href="https://example.com/whales" id="link">this link</a> to learn more about <b>blue whales</b>.</p>
+  <h2 id="h2link"><a href="https://example.com/title">Ocean Research Headline</a></h2>
+  <input id="inp" type="text" style="width:300px" />
   <pre id="code"><code>const x = "do not translate me";</code></pre>
   <div id="p4">A short line.</div>
   <!-- 回归用：<a> 里套 <div>，每行要单独翻，不能被外层合并成一大段 -->
@@ -170,9 +172,11 @@ async function main() {
       provider: 'llm',
       target: 'zh-CN',
       mode: 'bilingual',
+      trStyle: 'highlight',
       auto: true,
       visibleOnly: false,
       selectionBubble: true,
+      inputTranslate: true,
       llm: { baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: 'sk-smoke', model: 'mock', jsonMode: true }
     };
     const setOk = await evalInSw(`chrome.storage.local.set({ settings: ${JSON.stringify(settings)} }).then(() => 'ok')`);
@@ -214,6 +218,7 @@ async function main() {
         rowTrs: Array.from(document.querySelectorAll('#rowlist .ct-tr')).map((n) => n.textContent.length),
         rowCount: q('#rowlist')?.querySelectorAll('a > .ct-tr').length || 0,
         done: document.querySelectorAll('[data-ct-done]').length,
+        styleAttr: document.documentElement.dataset.ctStyle || '',
         hud: !!document.getElementById('whale-translate-host')?.shadowRoot?.querySelector('.hud')
       };
     })()`);
@@ -230,6 +235,7 @@ async function main() {
       [state.code === false && state.codeDone === false, '代码块没被翻'],
       [state.rowTrs.length === 3 && state.rowTrs.every((n) => n < 200), '<a> 套 <div> 的列表按行翻，没被合并成一大段'],
       [state.p1StillEnglish === true, '双语模式保留原文'],
+      [state.styleAttr === 'highlight', '双语译文样式属性已同步'],
       [state.hud === true, '页面上有进度条 UI']
     ];
     let ok = true;
@@ -272,14 +278,20 @@ async function main() {
     const v = await evalOnly(`(() => {
       const p = document.querySelector('#p1');
       const orig = p && p.querySelector('.ct-orig');
+      const p3Link = document.querySelector('#p3 .ct-links a.ct-link-pill');
+      const h2Link = document.querySelector('#h2link .ct-tr a.ct-tr-link');
       return {
         hasOrig: !!orig,
         origHidden: orig ? getComputedStyle(orig).display === 'none' : false,
-        tr: (p && p.querySelector('.ct-tr') && p.querySelector('.ct-tr').textContent) || ''
+        tr: (p && p.querySelector('.ct-tr') && p.querySelector('.ct-tr').textContent) || '',
+        p3LinkHref: p3Link ? p3Link.getAttribute('href') : '',
+        h2LinkHref: h2Link ? h2Link.getAttribute('href') : ''
       };
     })()`);
     console.log('· 纯译文模式:', JSON.stringify(v));
     if (!v.hasOrig || !v.origHidden || !v.tr.startsWith('［译］')) fail('纯译文模式没有正确隐藏原文');
+    if (v.p3LinkHref !== 'https://example.com/whales') fail('纯译文模式没有保留段落内嵌链接（' + v.p3LinkHref + '）');
+    if (v.h2LinkHref !== 'https://example.com/title') fail('纯译文模式没有让整块标题链接直接可点（' + v.h2LinkHref + '）');
 
     // 还原：走一遍 popup / 快捷键用的同一条消息
     const toggleRes = await evalInSw(`chrome.tabs.query({}).then(async (tabs) => {
@@ -292,10 +304,11 @@ async function main() {
     const restored = await evalOnly(`({
       trs: document.querySelectorAll('.ct-tr').length,
       origs: document.querySelectorAll('.ct-orig').length,
+      links: document.querySelectorAll('.ct-links').length,
       p1: document.querySelector('#p1') ? document.querySelector('#p1').textContent : ''
     })`);
     console.log('· 还原后:', JSON.stringify(restored), toggleRes);
-    if (restored.trs !== 0 || restored.origs !== 0 || !restored.p1.includes('Whales are magnificent') || restored.p1.includes('［译］')) {
+    if (restored.trs !== 0 || restored.origs !== 0 || restored.links !== 0 || !restored.p1.includes('Whales are magnificent') || restored.p1.includes('［译］')) {
       fail('还原没有把原文恢复干净');
     }
 
@@ -361,7 +374,31 @@ async function main() {
     await sleep(200);
     const afterInside = await evalInPage(`document.getElementById('whale-translate-host').shadowRoot.querySelector('.card').style.display`);
     if (afterInside !== 'block') fail('点卡片内部把卡片关掉了（' + afterInside + '）');
-    console.log('· 自动收起：滚动 ✓ 点外面 ✓ 点里面不关 ✓');
+    // 固定卡片（Pin）：固定后滚动和点外部都不关，取消固定或点关闭才关
+    await evalInPage(`document.getElementById('whale-translate-host').shadowRoot.querySelector('.pin').click()`);
+    await evalInPage(`window.dispatchEvent(new Event('scroll'))`);
+    await evalInPage(`document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`);
+    await sleep(200);
+    const afterPin = await evalInPage(`document.getElementById('whale-translate-host').shadowRoot.querySelector('.card').style.display`);
+    if (afterPin !== 'block') fail('固定卡片后滚动/点外部把卡片关掉了（' + afterPin + '）');
+    await evalInPage(`document.getElementById('whale-translate-host').shadowRoot.querySelector('.close').click()`);
+    await sleep(150);
+    console.log('· 自动收起 & 固定：滚动 ✓ 点外面 ✓ 点里面不关 ✓ 固定不关 ✓');
+
+    // 输入框三连空格就地翻译
+    await evalInPage(`(() => {
+      const inp = document.querySelector('#inp');
+      inp.focus();
+      inp.value = '今天天气真不错  ';
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+      for (let i = 0; i < 3; i++) {
+        inp.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      }
+    })()`);
+    await sleep(1200);
+    const inpVal = await evalInPage(`document.querySelector('#inp').value`);
+    console.log('· 输入框三连空格翻译:', inpVal);
+    if (!String(inpVal).startsWith('［译］')) fail('输入框三连空格没有就地替换译文（' + inpVal + '）');
 
     // 快捷键兜底：页面里直接按 Alt+T 应该能还原
     const pressAltT = async () => {

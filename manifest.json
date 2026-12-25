@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "鲸译 · 省钱网页翻译",
-  "version": "1.6.10",
+  "version": "1.8.0",
   "description": "整页双语对照 + 划词翻译。默认接口免 Key，免费额度用完自动切到 DeepSeek 等低价大模型；只翻可见区域，钱包不疼。",
   "minimum_chrome_version": "116",
   "permissions": [

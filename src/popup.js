@@ -1,4 +1,20 @@
-import { mergeSettings, LANGS, PROVIDERS, getKeyFor, targetForSystemLang } from './lib.js';
+import {
+  mergeSettings,
+  LANGS,
+  langShortName,
+  PROVIDERS,
+  providerDisplayName,
+  getActiveLlm,
+  profileDisplayName,
+  isLocalUrl,
+  hostOf,
+  normalizeHost,
+  getSiteRule,
+  setSiteRule,
+  smartTargetFor,
+  formatCostCny,
+  targetForSystemLang
+} from './lib.js';
 import { t, applyI18n, uiLang } from './i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -6,7 +22,9 @@ const setStatus = (msg) => { $('#status').textContent = msg || ''; };
 
 let settings = mergeSettings();
 let tabId = null;
+let tabHost = '';
 let tabState = null;
+let localKeyInfo = { has: false, host: '' };
 
 async function getSettings() {
   const stored = await chrome.storage.local.get('settings');
@@ -45,33 +63,70 @@ async function ensureContent() {
   }
 }
 
-function renderTargets() {
-  const select = $('#target');
-  select.innerHTML = '';
-  for (const lang of LANGS) {
+function renderLangPair() {
+  const lang = uiLang();
+  const srcSel = $('#source');
+  srcSel.innerHTML = '';
+  const autoOpt = document.createElement('option');
+  autoOpt.value = 'auto';
+  autoOpt.textContent = langShortName('auto', lang);
+  srcSel.appendChild(autoOpt);
+  for (const l of LANGS) {
     const opt = document.createElement('option');
-    opt.value = lang.code;
-    opt.textContent = lang.name;
-    select.appendChild(opt);
+    opt.value = l.code;
+    opt.textContent = langShortName(l.code, lang);
+    srcSel.appendChild(opt);
   }
-  select.value = settings.target;
+  srcSel.value = settings.source || 'auto';
+
+  const tgtSel = $('#target');
+  tgtSel.innerHTML = '';
+  for (const l of LANGS) {
+    const opt = document.createElement('option');
+    opt.value = l.code;
+    opt.textContent = langShortName(l.code, lang);
+    tgtSel.appendChild(opt);
+  }
+  tgtSel.value = settings.target;
 }
 
 function renderProviders() {
   const select = $('#provider');
   select.innerHTML = '';
+  const lang = uiLang();
+  const activeLlm = getActiveLlm(settings);
+  const llmLabel = activeLlm
+    ? profileDisplayName(activeLlm, settings.llmProfiles, lang)
+    : t('llmProviderNone');
   for (const p of PROVIDERS) {
     const opt = document.createElement('option');
     opt.value = p.id;
-    opt.textContent = uiLang() === 'zh' ? p.name : (p.nameEn || p.name);
+    opt.textContent = p.id === 'llm'
+      ? t('llmProviderOption', { name: llmLabel })
+      : providerDisplayName(p, lang);
     select.appendChild(opt);
   }
   select.value = settings.provider;
 }
 
+function renderSiteBar() {
+  const bar = $('#site-bar');
+  if (!tabHost) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'flex';
+  $('#site-host').textContent = tabHost;
+  $('#site-host').title = tabHost;
+  const rule = getSiteRule(settings, tabHost);
+  $('#site-auto').classList.toggle('on-auto', rule === 'auto');
+  $('#site-never').classList.toggle('on-never', rule === 'never');
+}
+
 function render() {
-  renderTargets();
+  renderLangPair();
   renderProviders();
+  renderSiteBar();
   document.querySelectorAll('#mode button').forEach((b) => {
     b.classList.toggle('on', b.dataset.mode === settings.mode);
   });
@@ -117,7 +172,19 @@ async function refreshQuota() {
 async function refreshCache() {
   try {
     const r = await chrome.runtime.sendMessage({ type: 'stats' });
-    if (r && r.ok) $('#cache').textContent = t('cached', { n: r.cached });
+    if (r && r.ok) {
+      localKeyInfo = { has: !!r.hasLocalKey, host: r.localKeyHost || '' };
+      const u = r.usage;
+      if (u && (u.total.cacheHits > 0 || u.today.costCny > 0)) {
+        $('#cache').textContent = t('cachedWithUsage', {
+          n: r.cached,
+          hits: u.total.cacheHits || 0,
+          cost: formatCostCny(u.today.costCny || 0)
+        });
+      } else {
+        $('#cache').textContent = t('cached', { n: r.cached });
+      }
+    }
   } catch { /* 忽略 */ }
 }
 
@@ -136,12 +203,78 @@ async function togglePage() {
   setTimeout(refreshState, 120);
 }
 
+function llmConfigState() {
+  const active = getActiveLlm(settings);
+  if (!active || !active.baseUrl || !active.model) return 'no-profile';
+  if (active.apiKey) return 'ready';
+  if (isLocalUrl(active.baseUrl)) return 'ready';
+  const h = hostOf(active.baseUrl);
+  if (localKeyInfo.has && localKeyInfo.host && h && localKeyInfo.host === h) return 'ready';
+  return 'no-key';
+}
+
 function bind() {
   $('#toggle').addEventListener('click', togglePage);
 
-  $('#target').addEventListener('change', (e) => {
-    saveSettings({ target: e.target.value });
+  async function toggleSiteRule(rule) {
+    if (!tabHost) return;
+    const cur = getSiteRule(settings, tabHost);
+    const nextRule = cur === rule ? '' : rule;
+    const siteRules = setSiteRule(settings, tabHost, nextRule);
+    await saveSettings({ siteRules });
+    renderSiteBar();
+    if (nextRule === 'auto') setStatus(t('siteRuleAutoSet', { host: tabHost }));
+    else if (nextRule === 'never') setStatus(t('siteRuleNeverSet', { host: tabHost }));
+    else setStatus(t('siteRuleCleared', { host: tabHost }));
+  }
+
+  $('#site-auto').addEventListener('click', () => toggleSiteRule('auto'));
+  $('#site-never').addEventListener('click', () => toggleSiteRule('never'));
+
+  $('#source').addEventListener('change', async (e) => {
+    const nextSource = e.target.value;
+    let nextTarget = settings.target;
+    // 选的源语言和目标语言撞车时，自动把目标语言换成原来的源语言（或中/英）
+    if (nextSource !== 'auto' && nextSource === nextTarget) {
+      if (settings.source && settings.source !== 'auto' && settings.source !== nextSource) {
+        nextTarget = settings.source;
+      } else {
+        nextTarget = nextSource === 'zh-CN' || nextSource === 'zh-TW' ? 'en' : (uiLang() === 'zh' ? 'zh-CN' : 'en');
+      }
+    }
+    await saveSettings({ source: nextSource, target: nextTarget });
+    renderLangPair();
+    const lang = uiLang();
+    setStatus(t('langPairSwitched', { from: langShortName(nextSource, lang), to: langShortName(nextTarget, lang) }));
+  });
+
+  $('#target').addEventListener('change', async (e) => {
+    const nextTarget = e.target.value;
+    let nextSource = settings.source || 'auto';
+    if (nextSource !== 'auto' && nextSource === nextTarget) {
+      nextSource = settings.target;
+    }
+    await saveSettings({ source: nextSource, target: nextTarget });
+    renderLangPair();
     setStatus(t('langSwitched'));
+  });
+
+  $('#swap-lang').addEventListener('click', async () => {
+    const curSrc = settings.source || 'auto';
+    const curTgt = settings.target;
+    let nextSource;
+    let nextTarget;
+    if (curSrc === 'auto') {
+      nextSource = curTgt;
+      nextTarget = curTgt === 'zh-CN' || curTgt === 'zh-TW' ? 'en' : (uiLang() === 'zh' ? 'zh-CN' : 'en');
+    } else {
+      nextSource = curTgt;
+      nextTarget = curSrc;
+    }
+    await saveSettings({ source: nextSource, target: nextTarget });
+    renderLangPair();
+    const lang = uiLang();
+    setStatus(t('langPairSwitched', { from: langShortName(nextSource, lang), to: langShortName(nextTarget, lang) }));
   });
 
   document.querySelectorAll('#mode button').forEach((b) => {
@@ -173,9 +306,12 @@ function bind() {
     const provider = e.target.value;
     await saveSettings({ provider });
     await refreshQuota();
-    if (provider === 'llm' && !getKeyFor(settings) && !/localhost|127\.0\.0\.1/.test(settings.llm.baseUrl || '')) {
-      setStatus(t('needKey'));
-    } else if (provider !== 'llm' && settings.autoFallback === false) {
+    if (provider === 'llm') {
+      const state = llmConfigState();
+      if (state === 'no-profile') setStatus(t('needLlmProfile'));
+      else if (state === 'no-key') setStatus(t('needKey'));
+      else setStatus(t('providerSwitched'));
+    } else if (settings.autoFallback === false) {
       setStatus(t('noFallback'));
     } else {
       setStatus(t('providerSwitched'));
@@ -190,16 +326,33 @@ function bind() {
 
   $('#open-options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
-  // ---- 文本框翻译 ----
-  /** 中文→英文、英文→中文；日文/韩文/俄文等其它文字按上面选的语言走 */
-  function autoTargetFor(text) {
-    const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
-    const latin = (text.match(/[A-Za-z]/g) || []).length;
-    const other = (text.match(/[\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0590-\u06ff\u0e00-\u0e7f]/g) || []).length;
-    if (!other && cjk >= 1 && cjk * 2 >= latin) return { code: 'en', label: '中文 → English' };
-    if (!other && latin >= 2 && latin > cjk * 2) return { code: 'zh-CN', label: 'English → 中文' };
-    return { code: null, label: '' };
+  $('#open-window').addEventListener('click', async () => {
+    const draft = {
+      text: ($('#quick-input') && $('#quick-input').value) || '',
+      out: ($('#quick-out') && $('#quick-out').textContent) || '',
+      at: Date.now()
+    };
+    try {
+      await chrome.storage.local.set({ quickDraft: draft });
+      await chrome.runtime.sendMessage({ type: 'open-window' });
+      window.close();
+    } catch {
+      setStatus(t('noBackend'));
+    }
+  });
+
+  // ---- 文本框翻译（自动向下增高 + 译文整块展开，看完整字） ----
+  function autoGrowQuickInput(keepVisible = false) {
+    const el = $('#quick-input');
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(44, el.scrollHeight) + 'px';
+    if (keepVisible) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
   }
+
+  $('#quick-input').addEventListener('input', () => autoGrowQuickInput(true));
 
   async function quickTranslate() {
     const input = $('#quick-input');
@@ -209,12 +362,16 @@ function bind() {
       out.textContent = t('emptyInput');
       return;
     }
-    const auto = autoTargetFor(text);
+    const explicitSource = settings.source && settings.source !== 'auto' ? settings.source : '';
+    const auto = explicitSource
+      ? { code: settings.target, auto: false, label: '' }
+      : smartTargetFor(text, settings.target, uiLang());
     const btn = $('#quick-go');
     btn.disabled = true;
     btn.textContent = t('translating');
     out.textContent = '…';
     const msg = { type: 'translate', texts: [text] };
+    if (explicitSource) msg.source = explicitSource;
     if (auto.code) msg.target = auto.code;
     try {
       const r = await chrome.runtime.sendMessage(msg);
@@ -227,7 +384,9 @@ function bind() {
         if (outText) {
           out.textContent = outText;
           $('#quick-copy').style.display = 'inline-block';
-          if (auto.label) setStatus(t('autoDirection', { label: auto.label }));
+          if (r.llmFallback && r.llmFallback.toName) setStatus(t('llmFallbackNotice', { name: r.llmFallback.toName }));
+          else if (auto.auto && auto.label) setStatus(t('autoDirection', { label: auto.label }));
+          refreshCache();
         } else if (wasSkipped) {
           out.textContent = t('alreadyTarget');
           $('#quick-copy').style.display = 'none';
@@ -236,6 +395,8 @@ function bind() {
           $('#quick-copy').style.display = 'none';
         }
       }
+      // 译文展开后顺带把底部滚进视野，长段落也能一眼看到
+      out.scrollIntoView({ block: 'nearest' });
     } catch {
       out.textContent = t('noBackend');
       $('#quick-copy').style.display = 'none';
@@ -247,6 +408,7 @@ function bind() {
 
   $('#quick-go').addEventListener('click', quickTranslate);
   $('#quick-input').addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       quickTranslate();
@@ -273,6 +435,7 @@ async function init() {
   await getSettings();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab && tab.id;
+  tabHost = tab && tab.url ? normalizeHost(tab.url) : '';
   render();
   await Promise.all([refreshState(), refreshCache(), refreshQuota()]);
 }

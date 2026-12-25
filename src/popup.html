@@ -5,8 +5,10 @@
   <title data-i18n="appTitle">鲸译</title>
   <link rel="stylesheet" href="ui.css" />
   <style>
-    body { width: 330px; }
-    .head { display: flex; align-items: center; gap: 9px; padding: 10px 14px 4px; }
+    html, body { scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { width: 332px; }
+    .head { display: flex; align-items: center; gap: 8px; padding: 9px 14px 3px; }
     .logo {
       width: 26px; height: 26px; border-radius: 8px; flex: 0 0 auto;
       background: linear-gradient(135deg, #4f93ff, #2f7cf6);
@@ -14,38 +16,83 @@
     }
     .head h1 { font-size: 14px; margin: 0; font-weight: 600; }
     .head .sub { font-size: 11px; }
-    .icon-btn { border: 0; background: transparent; color: var(--muted); font-size: 15px; padding: 4px 6px; border-radius: 7px; }
+    .head-actions { display: flex; align-items: center; gap: 2px; }
+    .icon-btn {
+      border: 0; background: transparent; color: var(--muted); font-size: 15px;
+      width: 28px; height: 28px; border-radius: 7px;
+      display: grid; place-items: center; padding: 0;
+    }
     .icon-btn:hover { background: rgba(148, 163, 184, 0.16); color: var(--fg); }
-    main { padding: 6px 14px 8px; display: grid; gap: 8px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px; display: grid; gap: 6px; }
+    .icon-btn svg { width: 15px; height: 15px; display: block; }
+    main { padding: 5px 14px 6px; display: grid; gap: 6px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 11px; display: grid; gap: 5px; }
     .line { display: flex; align-items: center; gap: 8px; }
     .line .label { flex: 1; }
     .line .label small { display: block; color: var(--muted); font-size: 11px; }
-    footer { padding: 0 14px 10px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    footer { padding: 0 14px 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
     kbd {
       font: inherit; font-size: 10.5px; padding: 1px 5px; border-radius: 4px;
       border: 1px solid var(--line); background: var(--card);
     }
-    #status { font-size: 11.5px; color: var(--muted); min-height: 16px; }
+    #status { font-size: 11.5px; color: var(--muted); min-height: 15px; }
+    .site-bar {
+      display: flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 10px; background: var(--card); border: 1px solid var(--line);
+      font-size: 11.5px;
+    }
+    .lang-pair {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .lang-pair select.field {
+      flex: 1; min-width: 0; padding: 6px 24px 6px 9px; font-size: 12px;
+      border-radius: 9px; text-overflow: ellipsis;
+      background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%;
+    }
+    .swap-btn {
+      flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: 8px;
+      background: rgba(148, 163, 184, 0.14); color: var(--muted);
+      display: grid; place-items: center; font-size: 14px; line-height: 1;
+      transition: background 0.15s, color 0.15s, transform 0.12s;
+    }
+    .swap-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .swap-btn:active { transform: scale(0.92); }
+    .site-host {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .pill-btn {
+      border: 1px solid var(--line); background: transparent; color: var(--muted);
+      border-radius: 7px; padding: 2px 7px; font-size: 11px; line-height: 1.45;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .pill-btn:hover { border-color: var(--accent); color: var(--fg); }
+    .pill-btn.on-auto { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .pill-btn.on-never { background: rgba(239, 68, 68, 0.12); color: var(--danger); border-color: rgba(239, 68, 68, 0.45); font-weight: 600; }
     .quota-hint {
-      font-size: 11.5px; line-height: 1.45; color: #b45309;
+      font-size: 11px; line-height: 1.4; color: #b45309;
       background: rgba(245, 158, 11, .12); border: 1px solid rgba(245, 158, 11, .3);
-      border-radius: 8px; padding: 6px 8px;
+      border-radius: 8px; padding: 5px 8px;
     }
     @media (prefers-color-scheme: dark) {
       .quota-hint { color: #fbbf24; background: rgba(251, 191, 36, .1); border-color: rgba(251, 191, 36, .28); }
     }
     #quick-card { gap: 6px; }
     #quick-input {
-      resize: none; font-size: 12px; line-height: 1.5;
-      padding: 5px 8px; min-height: 42px;
+      resize: none; font-size: 12.5px; line-height: 1.5;
+      padding: 6px 8px; min-height: 44px; overflow: hidden;
     }
+    .quick-actions { display: flex; align-items: center; gap: 8px; }
+    .quick-actions .spacer { flex: 1; }
     .quick-out {
-      flex: 1; min-width: 0; font-size: 12px; line-height: 1.5;
-      max-height: 52px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+      display: block; width: 100%; font-size: 12.5px; line-height: 1.55;
+      padding: 6px 8px; border-radius: 8px;
+      background: rgba(148, 163, 184, 0.09);
+      white-space: pre-wrap; word-break: break-word;
+      user-select: text;
     }
     .quick-out:empty { display: none; }
-    #quick-go, #quick-copy { padding: 5px 12px; font-size: 12px; }
+    #quick-go, #quick-copy { padding: 4px 12px; font-size: 12px; }
+    .btn-primary { padding: 8px 14px; }
     /* 英文/法语文案更长，稍微放宽一点，避免按钮文字折行 */
     html[lang="en"] #mode { width: 178px !important; }
     html[lang="en"] .seg button { font-size: 11px; padding: 0 4px; }
@@ -60,16 +107,31 @@
       <h1 data-i18n="appTitle">鲸译</h1>
       <div class="sub muted" data-i18n="appSub">省钱网页翻译</div>
     </div>
-    <button class="icon-btn" id="open-options" data-i18n-title="settings" data-i18n-aria="settings" title="设置">⚙</button>
+    <div class="head-actions">
+      <button class="icon-btn" id="open-window" data-i18n-title="openWindow" data-i18n-aria="openWindow" title="独立翻译窗">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3h7v7" /><path d="M10 14L21 3" />
+          <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="open-options" data-i18n-title="settings" data-i18n-aria="settings" title="设置">⚙</button>
+    </div>
   </div>
 
   <main>
     <button class="btn-primary" id="toggle" data-i18n="toggleTranslate">翻译此页</button>
 
+    <div class="site-bar" id="site-bar" style="display: none;">
+      <span class="site-host" id="site-host"></span>
+      <button class="pill-btn" id="site-auto" type="button" data-i18n="siteRuleAuto">自动翻</button>
+      <button class="pill-btn" id="site-never" type="button" data-i18n="siteRuleNever">永不翻</button>
+    </div>
+
     <div class="card">
-      <div class="line">
-        <div class="label" data-i18n="targetLang">译文语言</div>
-        <select class="field" id="target" style="width: 168px; padding: 5px 26px 5px 9px; font-size: 12px;"></select>
+      <div class="lang-pair">
+        <select class="field" id="source" data-i18n-aria="sourceLang" aria-label="源语言"></select>
+        <button class="swap-btn" id="swap-lang" type="button" data-i18n-title="swapLang" data-i18n-aria="swapLang" title="互换语言">⇄</button>
+        <select class="field" id="target" data-i18n-aria="targetLang" aria-label="译文语言"></select>
       </div>
       <div class="line">
         <div class="label" data-i18n="displayMode">显示方式</div>
@@ -98,7 +160,7 @@
     <div class="card">
       <div class="line">
         <div class="label" data-i18n="providerLabel">翻译接口</div>
-        <select class="field" id="provider" style="width: 172px; padding: 5px 26px 5px 9px; font-size: 12px;"></select>
+        <select class="field" id="provider" style="width: 172px; padding: 4px 26px 4px 9px; font-size: 12px;"></select>
       </div>
       <div class="line">
         <div class="label"><span data-i18n="fallbackLabel">额度用完自动切大模型</span><small data-i18n="fallbackSub">免费接口烧完不断档</small></div>
@@ -108,12 +170,13 @@
     </div>
 
     <div class="card" id="quick-card">
-      <textarea id="quick-input" class="field" rows="2" data-i18n-placeholder="quickPlaceholder" placeholder="中文→英文，英文→中文；其它语言用上面的译文语言"></textarea>
-      <div class="line">
+      <textarea id="quick-input" class="field" rows="2" data-i18n-placeholder="quickPlaceholder" placeholder="输入或粘贴文字（自动选向，回车即译）"></textarea>
+      <div class="quick-actions">
         <button class="btn" id="quick-go" type="button" data-i18n="goTranslate">翻译</button>
-        <span class="quick-out" id="quick-out"></span>
+        <span class="spacer"></span>
         <button class="btn" id="quick-copy" type="button" style="display: none;" data-i18n="copy">复制</button>
       </div>
+      <div class="quick-out" id="quick-out"></div>
     </div>
 
     <div class="line tiny muted">

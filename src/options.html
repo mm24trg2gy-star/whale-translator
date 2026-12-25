@@ -32,18 +32,46 @@
     .provider b { font-size: 13.5px; font-weight: 600; }
     .provider span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     label.lbl { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
     #llm-box { display: none; gap: 10px; padding: 12px; border-radius: 11px; background: rgba(148,163,184,.08); }
     #llm-box.show { display: grid; }
+    .llm-editor {
+      display: grid; gap: 10px; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    .btn-accent {
+      border: 0; background: var(--accent); color: #fff; font-weight: 600;
+      border-radius: 9px; padding: 7px 14px;
+    }
+    .btn-accent:hover { filter: brightness(1.06); }
+    #llm-editor-err { font-size: 12px; color: var(--danger); }
     .line { display: flex; align-items: center; gap: 10px; }
     .line .lbl2 { flex: 1; font-size: 13px; }
     .line .lbl2 small { display: block; color: var(--muted); font-size: 11.5px; }
     .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    #test-out { font-size: 12px; color: var(--muted); }
-    #test-out.ok { color: var(--ok); }
-    #test-out.err { color: var(--danger); }
-    .note { font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+    #test-out, #cache-out, #io-out, #site-out, .inline-out { font-size: 12px; color: var(--muted); }
+    #test-out.ok, #cache-out.ok, #io-out.ok, #site-out.ok, .inline-out.ok { color: var(--ok); }
+    #test-out.err, #cache-out.err, #io-out.err, #site-out.err, .inline-out.err { color: var(--danger); }
+    .btn-danger-ghost {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 7px 12px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn-danger-ghost:hover {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.08);
+      color: var(--danger);
+    }
+    .check-row {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; color: var(--muted); cursor: pointer; user-select: none;
+    }
+    .check-row input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .note { font-size: 11.5px; color: var(--muted); line-height: 1.7; margin: 0; }
     code { background: rgba(148,163,184,.16); padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
     #saved {
       position: fixed; left: 50%; top: 50%; z-index: 50;
@@ -62,6 +90,82 @@
       background: rgba(245, 158, 11, .12); color: #b45309; border: 1px solid rgba(245, 158, 11, .35);
     }
     .quota-note .btn { padding: 4px 10px; font-size: 12px; }
+    .style-preview {
+      padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line);
+      background: rgba(148,163,184,.05); font-size: 13px; line-height: 1.65;
+    }
+    .style-preview .pv-tr {
+      display: block; margin-top: 4px;
+    }
+    .style-preview[data-pv="border"] .pv-tr {
+      padding-left: 9px; border-left: 2px solid rgba(120, 140, 170, 0.55);
+    }
+    .style-preview[data-pv="muted"] .pv-tr {
+      opacity: 0.72; font-size: 12.5px;
+    }
+    .style-preview[data-pv="underline"] .pv-tr {
+      border-bottom: 1px dashed rgba(120, 140, 170, 0.6); padding-bottom: 2px;
+    }
+    .style-preview[data-pv="highlight"] .pv-tr {
+      padding: 3px 8px; border-radius: 6px; background: rgba(47, 124, 246, 0.1);
+    }
+    #glossary {
+      resize: vertical; min-height: 74px; font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px; line-height: 1.55;
+    }
+    .glossary-sub-box {
+      display: grid; gap: 8px; padding: 10px 12px; border-radius: 11px;
+      background: rgba(148,163,184,.07); border: 1px solid var(--line);
+    }
+    .glossary-url-list { display: grid; gap: 6px; }
+    .glossary-url-row {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 9px; background: var(--card); border: 1px solid var(--line);
+    }
+    .glossary-url-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    .glossary-url-text {
+      font-size: 12px; font-family: ui-monospace, Consolas, monospace;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .glossary-url-meta { font-size: 11px; color: var(--muted); }
+    .glossary-url-err { font-size: 11px; color: var(--danger); }
+    .glossary-url-row .btn, .glossary-url-row .btn-danger-ghost { padding: 4px 9px; font-size: 11.5px; }
+    .stat-card {
+      padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line);
+      background: rgba(148,163,184,.06); display: grid; gap: 3px;
+    }
+    .stat-card .k { font-size: 11.5px; color: var(--muted); }
+    .stat-card .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-card .s { font-size: 11px; color: var(--muted); }
+    .site-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .site-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px;
+      border: 1px solid var(--line); background: rgba(148,163,184,.08);
+    }
+    .site-chip .tag {
+      font-size: 10.5px; padding: 1px 6px; border-radius: 999px; font-weight: 600;
+    }
+    .site-chip .tag.auto { background: var(--accent-soft); color: var(--accent); }
+    .site-chip .tag.never { background: rgba(239, 68, 68, 0.14); color: var(--danger); }
+    .site-chip button {
+      border: 0; background: transparent; color: var(--muted); font-size: 14px;
+      line-height: 1; padding: 0 2px;
+    }
+    .site-chip button:hover { color: var(--danger); }
+    .page-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px 14px; padding: 4px 4px 0;
+      font-size: 12px; color: var(--muted);
+    }
+    .footer-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .footer-link, .footer-btn {
+      background: transparent; border: 0; padding: 0; font: inherit;
+      color: var(--muted); text-decoration: none; cursor: pointer;
+      transition: color 0.15s;
+    }
+    .footer-link:hover, .footer-btn:hover { color: var(--accent); text-decoration: underline; }
+    .footer-sep { opacity: 0.45; user-select: none; }
     @media (prefers-color-scheme: dark) {
       .quota-note { color: #fbbf24; background: rgba(251, 191, 36, .1); border-color: rgba(251, 191, 36, .3); }
     }
@@ -84,31 +188,52 @@
 
     <div id="llm-box">
       <div class="line">
-        <span class="lbl2"><span data-i18n="presetLabel">快速选择服务商</span><small data-i18n="presetSub">点一下自动填好地址和模型，填错了可以手动改</small></span>
-        <select class="field" id="preset" style="width: 210px;"></select>
+        <span class="lbl2"><span data-i18n="llmProfileLabel">首选模型</span><small data-i18n="llmProfileSub">添加后按接口域名自动识别名称，可随时切换、编辑或删除；弹窗仅展示当前首选模型</small></span>
+        <select class="field" id="llm-profile-select" style="width: 220px;"></select>
       </div>
-      <div class="grid2">
-        <label class="lbl"><span data-i18n="baseUrlLabel">接口地址（OpenAI 兼容）</span>
-          <input class="field" id="base-url" type="text" placeholder="https://api.deepseek.com/v1" spellcheck="false" />
-        </label>
-        <label class="lbl"><span data-i18n="modelLabel">模型名</span>
-          <input class="field" id="model" type="text" placeholder="deepseek-flash" spellcheck="false" />
-        </label>
+      <div class="line" id="llm-fallback-row">
+        <span class="lbl2"><span data-i18n="llmFallbackLabel">备用模型（可选）</span><small data-i18n="llmFallbackSub">首选遇限流、余额不足、5xx、超时或模型不存在时，自动切换备用重试 1 次</small></span>
+        <select class="field" id="llm-fallback-select" style="width: 220px;"></select>
       </div>
-      <label class="lbl"><span data-i18n="keyLabel">API Key</span>
-        <input class="field" id="api-key" type="password" placeholder="sk-..." spellcheck="false" autocomplete="off" />
-      </label>
-      <div class="tiny" id="local-key-note" style="display: none; color: var(--ok);" data-i18n="localKeyNoteFallback">
-        ✓ 已检测到本机内置 Key（只对 DeepSeek 生效），这里留空会自动用它
+      <div class="actions">
+        <button class="btn" id="llm-add" type="button" data-i18n="llmAddBtn">+ 添加模型</button>
+        <button class="btn" id="llm-edit" type="button" style="display: none;" data-i18n="llmEditBtn">编辑</button>
+        <button class="btn-danger-ghost" id="llm-delete" type="button" style="display: none;" data-i18n="llmDeleteBtn">删除</button>
       </div>
-      <div class="row">
-        <span class="lbl2"><span data-i18n="jsonMode">JSON 模式</span><small data-i18n="jsonModeSub">模型支持时更稳；报 400 就关掉</small></span>
-        <button class="switch" id="json-mode" type="button" aria-label="JSON 模式"></button>
+      <div id="llm-editor" class="llm-editor" style="display: none;">
+        <div class="grid2">
+          <label class="lbl"><span data-i18n="baseUrlLabel">接口地址（Base URL）</span>
+            <input class="field" id="base-url" type="text" data-i18n-placeholder="baseUrlPlaceholder" placeholder="https://api.openai.com/v1" spellcheck="false" />
+          </label>
+          <label class="lbl"><span data-i18n="modelLabel">模型名</span>
+            <input class="field" id="model" type="text" data-i18n-placeholder="modelPlaceholder" placeholder="按服务商文档填写模型名" spellcheck="false" />
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="lbl"><span data-i18n="keyLabel">API Key</span>
+            <input class="field" id="api-key" type="password" placeholder="sk-..." spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="lbl"><span data-i18n="profileAliasLabel">显示名称（留空自动识别）</span>
+            <input class="field" id="profile-label" type="text" data-i18n-placeholder="profileAliasPlaceholder" placeholder="留空按接口自动识别，如 DeepSeek / GPT" spellcheck="false" />
+          </label>
+        </div>
+        <div class="tiny" id="local-key-note" style="display: none; color: var(--ok);" data-i18n="localKeyNoteFallback">
+          ✓ 已检测到本机内置 Key，这里留空会自动用它
+        </div>
+        <div class="line">
+          <span class="lbl2"><span data-i18n="jsonMode">JSON 模式</span><small data-i18n="jsonModeSub">兼容时更稳；遇到请求报错或翻不出来时可关闭</small></span>
+          <button class="switch" id="json-mode" type="button" aria-label="JSON 模式"></button>
+        </div>
+        <div class="actions">
+          <button class="btn-accent" id="llm-save" type="button" data-i18n="llmSaveBtn">保存模型</button>
+          <button class="btn" id="llm-cancel" type="button" data-i18n="llmCancelBtn">取消</button>
+          <span id="llm-editor-err"></span>
+        </div>
       </div>
     </div>
 
     <div class="line">
-      <span class="lbl2"><span data-i18n="fallbackLong">免费额度用完自动切到大模型</span><small data-i18n="fallbackLongSub">MyMemory 每天 5000 词，烧完自动改用上面配置的大模型，页面上会提示你</small></span>
+      <span class="lbl2"><span data-i18n="fallbackLong">免费额度用完自动切到大模型</span><small data-i18n="fallbackLongSub">MyMemory 约 5000 词/天，用完自动改用上面配置的大模型，页面上会提示你</small></span>
       <button class="switch" id="auto-fallback" type="button" aria-label="额度兜底"></button>
     </div>
 
@@ -116,10 +241,15 @@
       <span id="quota-text"></span>
       <button class="btn" id="quota-clear" type="button" data-i18n="quotaClear">立即切回免费</button>
     </div>
+
+    <div class="actions">
+      <button class="btn" id="test" type="button" data-i18n="testBtn">测试当前接口</button>
+      <span id="test-out" data-i18n="testIdle">还没测试</span>
+    </div>
   </section>
 
   <section>
-    <h2 data-i18n="secBehavior">翻译行为</h2>
+    <h2 data-i18n="secBehavior">翻译行为与样式</h2>
     <div class="grid2">
       <label class="lbl"><span data-i18n="targetLang">译文语言</span>
         <select class="field" id="target"></select>
@@ -127,12 +257,58 @@
       <label class="lbl"><span data-i18n="modeLabel">显示方式</span>
         <select class="field" id="mode">
           <option value="bilingual" data-i18n="modeOptBilingual">双语对照（原文 + 译文）</option>
-          <option value="only" data-i18n="modeOptOnly">只看译文（隐藏原文）</option>
+          <option value="only" data-i18n="modeOptOnly">只看译文（隐藏原文，保留链接）</option>
         </select>
       </label>
     </div>
+
+    <div class="grid2">
+      <label class="lbl"><span data-i18n="trStyleLabel">双语译文样式</span>
+        <select class="field" id="tr-style">
+          <option value="border" data-i18n="styleBorder">左边线（经典）</option>
+          <option value="muted" data-i18n="styleMuted">弱化灰字</option>
+          <option value="underline" data-i18n="styleUnderline">虚线下划线</option>
+          <option value="highlight" data-i18n="styleHighlight">柔和底色高亮</option>
+        </select>
+      </label>
+      <label class="lbl"><span data-i18n="toneLabel">大模型译风预设</span>
+        <select class="field" id="tone">
+          <option value="default" data-i18n="toneDefault">通用自然</option>
+          <option value="tech" data-i18n="toneTech">技术文档（保留代码/术语）</option>
+          <option value="academic" data-i18n="toneAcademic">学术论文（正式客观）</option>
+          <option value="concise" data-i18n="toneConcise">精简直译（紧凑利落）</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="style-preview" id="style-preview" data-pv="border">
+      <div data-i18n="stylePreviewSrc">Whales sing in the deep ocean.</div>
+      <span class="pv-tr" data-i18n="stylePreviewTr">鲸鱼在深海中歌唱。</span>
+    </div>
+
+    <label class="lbl"><span data-i18n="glossaryLabel">自定义术语表（支持每行 原文=译文、逗号分隔 原文,译文 或同行多组 A=B, C=D；仅命中当前段落的词条才会发给模型，不浪费 token）</span>
+      <textarea class="field" id="glossary" spellcheck="false" data-i18n-placeholder="glossaryPlaceholder" placeholder="Agent=智能体&#10;Prompt,提示词&#10;Token=词元, Context=上下文"></textarea>
+    </label>
+
+    <div class="actions">
+      <button class="btn" id="glossary-import" type="button" data-i18n="glossaryImportBtn">导入词库文件</button>
+      <input type="file" id="glossary-file" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" style="display: none;" />
+      <span id="glossary-import-out" class="inline-out"></span>
+    </div>
+
+    <div class="glossary-sub-box">
+      <label class="lbl"><span data-i18n="glossarySubLabel">远程词库订阅（可选，支持直接粘贴 GitHub / Gist 文件网址，或任意 .txt / .csv / .tsv 直链；手动词条优先级更高）</span>
+        <div class="actions">
+          <input class="field" id="glossary-url-input" type="text" style="flex: 1; min-width: 200px;" spellcheck="false" data-i18n-placeholder="glossaryUrlPlaceholder" placeholder="https://github.com/.../glossary.csv" />
+          <button class="btn" id="glossary-url-add" type="button" data-i18n="glossaryUrlAddBtn">添加并拉取</button>
+        </div>
+      </label>
+      <span id="glossary-url-out" class="inline-out"></span>
+      <div class="glossary-url-list" id="glossary-url-list"></div>
+    </div>
+
     <div class="line">
-      <span class="lbl2"><span data-i18n="autoLabel">打开网页自动翻译</span><small data-i18n="autoLongSub">每种页面都会自动开翻，怕吵就关着用 Alt+T</small></span>
+      <span class="lbl2"><span data-i18n="autoLabel">打开网页自动翻译</span><small data-i18n="autoLongSub">每种页面都会自动开翻，怕吵就关着用 Alt+T 或下面的站点规则</small></span>
       <button class="switch" id="auto" type="button" aria-label="自动翻译"></button>
     </div>
     <div class="line">
@@ -140,24 +316,58 @@
       <button class="switch" id="visible" type="button" aria-label="只翻可见区域"></button>
     </div>
     <div class="line">
-      <span class="lbl2"><span data-i18n="bubbleLabel">划词翻译</span><small data-i18n="bubbleLongSub">选中文字后弹出「译」按钮</small></span>
+      <span class="lbl2"><span data-i18n="bubbleLabel">划词翻译</span><small data-i18n="bubbleLongSub">选中文字弹出「译」按钮（支持单词词典、免费朗读、固定卡片与拖拽）</small></span>
       <button class="switch" id="bubble" type="button" aria-label="划词翻译"></button>
     </div>
     <div class="line">
-      <span class="lbl2"><span data-i18n="currencyLabel">外币金额自动换算</span><small data-i18n="currencySub">译文里出现 ZAR / USD / € 之类的金额，后面补一个 ≈¥ 估价</small></span>
+      <span class="lbl2"><span data-i18n="inputTransLabel">输入框三连空格就地翻译</span><small data-i18n="inputTransSub">在评论框/邮件里连按 3 下空格，自动判断方向原地替换（支持撤销）</small></span>
+      <button class="switch" id="input-translate" type="button" aria-label="输入框翻译"></button>
+    </div>
+    <div class="line">
+      <span class="lbl2"><span data-i18n="currencyLabel">外币金额自动换算</span><small data-i18n="currencySub">译文里出现 ZAR / USD / HK$ / € 等金额，后面补一个 ≈¥ 估价</small></span>
       <button class="switch" id="currency" type="button" aria-label="金额换算"></button>
     </div>
     <p class="note" id="rate-note" style="display: none;"></p>
   </section>
 
   <section>
-    <h2 data-i18n="secTools">连通性测试 / 缓存</h2>
+    <h2 data-i18n="secSites">站点规则（按域名覆盖自动翻译）</h2>
     <div class="actions">
-      <button class="btn" id="test" type="button" data-i18n="testBtn">测试当前接口</button>
-      <button class="btn" id="clear-cache" type="button" data-i18n="clearCacheBtn">清空译文缓存</button>
-      <span id="test-out" data-i18n="testIdle">还没测试</span>
+      <input class="field" id="site-host-input" type="text" style="flex: 1; min-width: 180px;" spellcheck="false" data-i18n-placeholder="siteHostPlaceholder" placeholder="输入域名，例如 github.com" />
+      <select class="field" id="site-rule-select" style="width: 150px;">
+        <option value="auto" data-i18n="siteOptAuto">总是自动翻译</option>
+        <option value="never" data-i18n="siteOptNever">永不自动翻译</option>
+      </select>
+      <button class="btn" id="site-rule-add" type="button" data-i18n="siteAddBtn">添加规则</button>
     </div>
-    <p class="note" id="cache-note" data-i18n="cacheNoteInit">已缓存 0 条译文。</p>
+    <span id="site-out"></span>
+    <div class="site-list" id="site-rules-list"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="secTools">费用账本与缓存</h2>
+    <div class="grid3">
+      <div class="stat-card">
+        <span class="k" data-i18n="statTodayLabel">今日估算花费</span>
+        <span class="v" id="stat-today-cost">¥0</span>
+        <span class="s" id="stat-today-sub">0 tokens · 0 次调用</span>
+      </div>
+      <div class="stat-card">
+        <span class="k" data-i18n="statTotalLabel">累计估算花费</span>
+        <span class="v" id="stat-total-cost">¥0</span>
+        <span class="s" id="stat-total-sub">0 tokens · 0 次调用</span>
+      </div>
+      <div class="stat-card">
+        <span class="k" data-i18n="statSavedLabel">缓存命中</span>
+        <span class="v" id="stat-cache-hits">0 次</span>
+        <span class="s" id="stat-cache-sub">已缓存 0 条译文</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-danger-ghost" id="clear-cache" type="button" data-i18n="clearCacheBtn">清空译文缓存</button>
+      <button class="btn-danger-ghost" id="reset-usage" type="button" data-i18n="resetUsageBtn">重置用量统计</button>
+      <span id="cache-out"></span>
+    </div>
   </section>
 
   <section>
@@ -168,9 +378,13 @@
       <input type="file" id="import-file" accept=".json,application/json" style="display: none;" />
       <span id="io-out"></span>
     </div>
+    <label class="check-row">
+      <input type="checkbox" id="export-include-keys" />
+      <span data-i18n="exportIncludeKeys">导出时包含 API Key（默认不勾选，适合分享术语表/站点规则）</span>
+    </label>
     <p class="note" data-i18n-html="backupNote">
-      换电脑、重装浏览器时，导出这份 JSON 再导入就恢复原样（接口、Key、语言、开关全在里面）。<br />
-      ⚠️ 文件里<b>包含 API Key 明文</b>，用完就删，别丢网盘、别发群里。
+      默认导出为<b>脱敏配置（不含 API Key）</b>，可直接分享术语表与站点规则；换电脑迁移请勾选「包含 API Key」。<br />
+      ⚠️ 含 Key 的文件为<b>明文存储</b>，用完请及时删除，切勿上传网盘或发群里。
     </p>
   </section>
 
@@ -180,9 +394,19 @@
       · 密钥只存在本机 <code>chrome.storage.local</code>，不上传任何服务器。<br />
       · MyMemory / Google 用的是网页版翻译的公开入口，免费用、不用注册，但不是官方 API，量大可能被限流。<br />
       · 大模型接口按 token 计费，翻译整页通常只要几厘到几分钱；相同句子会被缓存，第二次不花钱。<br />
-      · 快捷键 <code>Alt + T</code> 可翻译 / 还原当前页；右键选中文字也有「鲸译」菜单。
+      · 快捷键 <code>Alt + T</code> / <code>Alt + Q</code> 可翻译或还原当前页；输入框里连按三下空格可就地翻译。
     </p>
   </section>
+
+  <footer class="page-footer">
+    <span data-i18n="footerFeedbackHint">遇到问题或有建议？诊断信息已自动脱敏，不含密钥与词库内容</span>
+    <span class="footer-actions">
+      <a class="footer-link" id="feedback-issue" href="https://github.com/mm24trg2gy-star/whale-translator/issues/new" target="_blank" rel="noopener noreferrer" data-i18n="feedbackIssueBtn">问题反馈</a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <button class="footer-btn" id="copy-diag" type="button" data-i18n="copyDiagBtn">复制诊断信息</button>
+      <span id="diag-out" class="inline-out"></span>
+    </span>
+  </footer>
 </div>
 
 <div id="saved" data-i18n="saved">已保存 ✓</div>

@@ -26,6 +26,10 @@ A Chrome / Edge extension for **bilingual full-page translation** and **selectio
 - **Does not translate what it should not** — code blocks, inputs and already-Chinese paragraphs are skipped
 - Auto-translate toggle, 9 target languages, `Alt + T` / `Alt + Q` shortcuts
 - **UI follows your browser language**: Chinese / English / French — and unless you pick a target, it defaults to your system language
+- **Multiple LLM profiles + primary/fallback auto-switch** — save several OpenAI-compatible endpoints, auto-name them, edit aliases, switch anytime; on 429, 5xx, timeout/network error, low balance or a missing model the primary retries once on the fallback
+- **Glossary import & subscriptions** — manually enter terms or import `.txt` / `.csv` / `.tsv`; subscribe to remote plain-text glossaries; GitHub/Gist file-page links are converted to raw URLs automatically; manual terms beat remote ones
+- **Standalone translation window** — translate a passage without opening the toolbar popup; Enter translates, Shift+Enter adds a newline
+- **Feedback & sanitized diagnostics** — copy diagnostics without keys, private hostnames, glossary text or glossary URLs; the feedback link opens a prefilled GitHub issue
 
 ![Bilingual page](docs/screenshot-page.png)
 
@@ -65,7 +69,7 @@ The popup:
 
 The default MyMemory is the public `api.mymemory.translated.net` endpoint: no signup, works right after install. It is a translation-memory service, so very long or highly technical sentences can be mediocre.
 
-**For better quality**, choose “LLM API” in settings, pick a preset (DeepSeek / Qwen / Zhipu GLM / Xiaomi MiMo / SiliconFlow / local Ollama) and paste the matching `sk-...` key.
+**For better quality**, choose “LLM API” in settings, press “+ Add model” and fill in the endpoint URL, model name and API key. You can keep several profiles, give each an alias, and pick a primary and an optional fallback. Model names and prices change often — check the provider's official docs; the cost ledger is only an estimate.
 
 ### LLM price comparison (official prices, Oct 2026 — they change)
 
@@ -78,7 +82,7 @@ The default MyMemory is the public `api.mymemory.translated.net` endpoint: no si
 
 > DeepSeek bills in USD ($0.15~0.3 / $0.6~1.2 per million); the table converts at **$1 ≈ ¥7.1**, so check the official site for the exact number.
 >
-> Model names change often (DeepSeek is `deepseek-flash` now, MiMo moved from V2.5 to V2.6). If a preset is wrong, edit the fields manually.
+> Model names and prices change often. The default live values come from the provider's own docs; the table above is only a historical October 2026 snapshot.
 
 ### Quota fallback
 
@@ -134,7 +138,7 @@ The “Translate this page” button in the popup uses the same path, so if the 
 ## Where the savings come from
 
 1. **Visible area only** (default): long articles only cost what you actually read
-2. **Cache**: keyed by `provider + target language + source text`, so a sentence is never paid for twice
+2. **Cache**: keyed by provider + model / tone / matched glossary terms / page title / target language + source text; a successful fallback translation is cached under the fallback profile and reused while the primary is still failing
 3. **Chinese paragraphs are skipped**, never translated again
 4. **Code blocks, inputs and `translate="no"` are untouched**
 5. **Paced batches** (130–260 ms) to avoid 429s on the free endpoints
@@ -142,7 +146,7 @@ The “Translate this page” button in the popup uses the same path, so if the 
 
 ## Sharing it
 
-Send `dist/whale-translator-v1.6.10.zip` (or the file from the Releases page), then:
+Send `dist/whale-translator-v1.8.0.zip` (or the file from the Releases page), then:
 
 1. unzip it (you get a `whale-translator` folder with `manifest.json` at the top)
 2. `chrome://extensions` → Developer mode → Load unpacked → pick that folder
@@ -164,11 +168,12 @@ Chrome derives the ID of an unpacked extension from its folder path, so moving t
 
 Settings → **Export settings (JSON)** / **Import settings**:
 
-- the export contains provider, keys, language and toggles
-- ⚠️ the file contains your **API key in plain text** — delete it afterwards
-- import only accepts whitelisted fields, so a broken JSON file cannot corrupt your settings
+- **sanitized export by default**: unless you tick “Include API keys in export”, the file contains no API keys and is safe to share for glossaries and site rules
+- tick the box to include plain-text keys for a machine migration; delete that file afterwards
+- importing a sanitized file keeps the local keys (matched by profile id → URL+model → host); import only accepts whitelisted fields, so a broken JSON cannot corrupt your settings
+- the export includes remote glossary subscription URLs, but not the fetched remote-glossary cache
 
-Moving to a new machine: export → copy the file → install → import.
+Moving to a new machine: export with “Include API keys” → copy the file → install → import.
 
 ## Known limitations
 
@@ -186,7 +191,7 @@ Moving to a new machine: export → copy the file → install → import.
 ## Development
 
 ```bash
-npm test               # 33 unit tests: cache, 400 fallback, item-count checks, quota fallback, key isolation
+npm test               # 64 unit tests: cache, 400 fallback, quota fallback, multi-profile/fallback switching, glossary, diagnostics, key isolation
 npm run test:browser   # headless browser: install → translate → check DOM → restore → selection → shortcuts
 npm run test:fallback  # quota exhausted → LLM fallback → page notice → options state → switch back
 npm run test:import    # export → real download → clear → import → verify

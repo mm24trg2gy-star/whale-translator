@@ -23,14 +23,91 @@
   border-left: 0;
 }
 
+/* ---- 双语译文视觉风格（通过 html[data-ct-style] 即时切换，无需重翻） ---- */
+
+/* 弱化灰字 */
+html[data-ct-style="muted"] .ct-tr:not(.ct-tr-inline) {
+  padding-left: 0;
+  border-left: 0;
+  opacity: 0.76;
+  font-size: 0.94em;
+}
+
+/* 虚线下划线 */
+html[data-ct-style="underline"] .ct-tr:not(.ct-tr-inline) {
+  padding-left: 0;
+  padding-bottom: 0.14em;
+  border-left: 0;
+  border-bottom: 1px dashed rgba(120, 140, 170, 0.55);
+  border-bottom: 1px dashed color-mix(in srgb, currentColor 34%, transparent);
+}
+
+/* 柔和底色高亮 */
+html[data-ct-style="highlight"] .ct-tr:not(.ct-tr-inline) {
+  padding: 0.26em 0.6em;
+  border-left: 0;
+  border-radius: 6px;
+  background: rgba(47, 124, 246, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-ct-style="highlight"] .ct-tr:not(.ct-tr-inline) {
+    background: rgba(96, 165, 250, 0.13);
+  }
+}
+
 .ct-orig {
   display: none !important;
 }
 
-/* 纯译文模式下，隐藏原文后翻译块不需要左边线 */
+/* 纯译文模式下，隐藏原文后恢复为正常正文观感 */
 html.ct-active .ct-only-mode > .ct-tr {
-  padding-left: 0;
-  border-left: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 1;
+  font-size: inherit;
+}
+
+/* 纯译文模式：整块链接直接可点 */
+.ct-tr-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* 纯译文模式：段落内行内链接的紧凑跳转条 */
+.ct-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0.22em 0 0.1em;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ct-link-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 140, 170, 0.35);
+  color: inherit;
+  opacity: 0.78;
+  text-decoration: none;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+
+.ct-link-pill:hover {
+  opacity: 1;
+  border-color: #2f7cf6;
+  text-decoration: underline;
 }
 
 /* 页面上原有的“翻译/原文”按钮之类的小元素，别把行高顶坏 */
