@@ -220,16 +220,7 @@ chrome-translator/
 └─ .github/workflows/      # CI (Ubuntu/Windows × Node 22/24) and release-on-tag
 ```
 
-## Releasing
-
-Push a tag and CI builds and publishes the zip:
-
-```bash
-git tag v1.6.11
-git push origin v1.6.11
-```
-
-`.github/workflows/release.yml` packages the extension, scans the archive for keys, and attaches it to a GitHub Release.
+Release steps for maintainers are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

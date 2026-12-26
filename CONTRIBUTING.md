@@ -48,6 +48,25 @@ WT_BROWSER=/usr/bin/chromium npm run test:browser
 - 说明里带上复现步骤（哪个网站、什么操作、期望 vs 实际）
 - 改 UI 的话附一张截图
 
+## 发版（维护者）
+
+改了代码要发布时：
+
+```bash
+node tools/changelog-txt.mjs   # 把 CHANGELOG.md 转成 dist/更新日志.txt
+git add -A && git commit -m "release: vX.Y.Z"
+git push origin main
+```
+
+想让别人直接下载安装包，就在发布提交上打版本标签并推送：
+
+```bash
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+推 `v*` 标签后，`.github/workflows/release.yml` 会自动把扩展打包成 `whale-translator-vX.Y.Z.zip`（先检查有没有混进密钥文件），再挂到 GitHub Releases。**旧版本的安装包不要删。**
+
 ## 协议
 
 提交的代码按 [MIT](LICENSE) 授权。
